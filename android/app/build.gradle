@@ -26,11 +26,16 @@ android {
     compileSdk 36
     ndkVersion '26.1.10909125'
     defaultConfig {
-        applicationId "io.github.yazanj082.momiji"
+        // Personal fork: its own id, since it can't be signed with the upstream key, so it installs next to stock Momiji
+        applicationId "io.github.yazanj082.momiji.smooth"
         minSdk 24
         targetSdk 36
         versionCode 26
-        versionName "1.1.4"
+        versionName "1.1.4-smooth"
+        // 32-bit ARM is what the RayNeo Pocket TV runs (32-bit userspace only)
+        ndk {
+            abiFilters "armeabi-v7a", "arm64-v8a"
+        }
         externalNativeBuild {
             cmake {
                 // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),
