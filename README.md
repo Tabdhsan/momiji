@@ -1,3 +1,15 @@
+> ⚠️ **Unfinished project. Shelved.** The wider project stopped because of: (1) heat: the phone reaches iOS "serious" thermal state within minutes, and gets very hot with AR glasses attached; (2) battery: about 1%/min with the glasses powered from the phone, plus battery-health worries; (3) haptics: phones can't drive DualSense voice-coil haptics or adaptive triggers over Bluetooth, and the PS5 drops its own controller when Remote Play starts.
+>
+> **Goal:** to play video games in another room (the PS5 is in a different room) while wearing RayNeo GT AR glasses.
+>
+> **Momiji Smooth: experimental, built but never streamed/tested.** This `smooth-pacing` branch is an experimental fork of Momiji 1.1.4 for low-power Android TV devices (the target was
+> a RayNeo Pocket TV Pro): a video packet reorder queue, vsync frame pacing (AChoreographer + releaseOutputBufferAtTime),
+> a larger Takion receive buffer with DSCP EF, an MTU 1280 fallback, 0.5% audio catch-up, settings import and
+> `scripts/stream-report.sh`. It builds (`cd android && ./gradlew assembleFdroidRelease`, JDK 17, NDK 26.1.10909125)
+> but was never streamed or tested. Use [upstream Momiji releases](https://github.com/yazanj082/momiji/releases) to play.
+> Write-up and findings: [Tabdhsan/ps5-remote-play-lab](https://github.com/Tabdhsan/ps5-remote-play-lab).
+> Licensed AGPLv3 like upstream.
+
 # Momiji
 
 Momiji streams games from your PS5 or PS4 to Android phones, tablets, TV boxes and Samsung DeX. It's free and open source, with no ads or tracking.
