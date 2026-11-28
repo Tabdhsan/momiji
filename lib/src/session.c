@@ -422,6 +422,31 @@ static bool session_check_state_pred_regist(void *user)
 
 #define ENABLE_SENKUSHA
 
+// The IPv6 minimum, and Tailscale's interface MTU
+#define SESSION_TUNNEL_SAFE_MTU 1280
+
+/**
+ * Whether the console's address is a Tailscale one: 100.64.0.0/10 (CGNAT range Tailscale hands out)
+ * or fd7a:115c:a1e0::/48.
+ */
+static bool session_host_is_tailscale(ChiakiSession *session)
+{
+	struct addrinfo *ai = session->connect_info.host_addrinfo_selected;
+	if(!ai || !ai->ai_addr)
+		return false;
+	if(ai->ai_addr->sa_family == AF_INET)
+	{
+		uint32_t a = ntohl(((struct sockaddr_in *)ai->ai_addr)->sin_addr.s_addr);
+		return (a & 0xffc00000) == 0x64400000;
+	}
+	if(ai->ai_addr->sa_family == AF_INET6)
+	{
+		const uint8_t *b = ((struct sockaddr_in6 *)ai->ai_addr)->sin6_addr.s6_addr;
+		return b[0] == 0xfd && b[1] == 0x7a && b[2] == 0x11 && b[3] == 0x5c && b[4] == 0xa1 && b[5] == 0xe0;
+	}
+	return false;
+}
+
 static void *session_thread_func(void *arg)
 {
 	ChiakiSession *session = (ChiakiSession *)arg;
@@ -632,11 +657,22 @@ ctrl_failed:
 		QUIT(quit_ctrl);
 	else
 	{
-		CHIAKI_LOGE(session->log, "Senkusha failed, but we still try to connect with fallback values");
-		session->mtu_in = 1454;
-		session->mtu_out = 1454;
+		// A tunnel-safe size rather than the largest: over a VPN such as Tailscale (MTU 1280) the
+		// largest size fragments or is dropped, a smaller one costs only a few more packets
+		CHIAKI_LOGE(session->log, "Senkusha failed, but we still try to connect with fallback values (MTU %d)", SESSION_TUNNEL_SAFE_MTU);
+		session->mtu_in = SESSION_TUNNEL_SAFE_MTU;
+		session->mtu_out = SESSION_TUNNEL_SAFE_MTU;
 		session->rtt_us = 1000;
 		session->dontfrag = false;
+	}
+	if(session_host_is_tailscale(session) && (session->mtu_in > SESSION_TUNNEL_SAFE_MTU || session->mtu_out > SESSION_TUNNEL_SAFE_MTU))
+	{
+		CHIAKI_LOGI(session->log, "Console is reached through Tailscale, capping MTU %u/%u at %d",
+				(unsigned int)session->mtu_in, (unsigned int)session->mtu_out, SESSION_TUNNEL_SAFE_MTU);
+		if(session->mtu_in > SESSION_TUNNEL_SAFE_MTU)
+			session->mtu_in = SESSION_TUNNEL_SAFE_MTU;
+		if(session->mtu_out > SESSION_TUNNEL_SAFE_MTU)
+			session->mtu_out = SESSION_TUNNEL_SAFE_MTU;
 	}
 #endif
 	if(session->rudp)
