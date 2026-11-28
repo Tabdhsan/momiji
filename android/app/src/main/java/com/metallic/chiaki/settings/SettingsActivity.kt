@@ -5,6 +5,7 @@ package com.metallic.chiaki.settings
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.net.Uri
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
@@ -13,6 +14,8 @@ import androidx.preference.PreferenceFragmentCompat
 import com.metallic.chiaki.R
 import com.metallic.chiaki.databinding.ActivitySettingsBinding
 import com.metallic.chiaki.common.ext.fitSystemBars
+import com.metallic.chiaki.common.importSettingsFromUri
+import io.reactivex.disposables.CompositeDisposable
 
 interface TitleFragment
 {
@@ -32,6 +35,7 @@ class SettingsActivity: AppCompatActivity(), PreferenceFragmentCompat.OnPreferen
 	}
 
 	private lateinit var binding: ActivitySettingsBinding
+	private val importDisposable = CompositeDisposable()
 
 	override fun onCreate(savedInstanceState: Bundle?)
 	{
@@ -50,6 +54,21 @@ class SettingsActivity: AppCompatActivity(), PreferenceFragmentCompat.OnPreferen
 			binding.titleTextView.text = titleFragment.getTitle(resources)
 		}
 		binding.titleTextView.text = rootFragment.getTitle(resources)
+
+		// Settings shared from another Momiji's export
+		if(savedInstanceState == null && intent.action == Intent.ACTION_SEND)
+		{
+			@Suppress("DEPRECATION")
+			val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+			if(uri != null)
+				importSettingsFromUri(this, uri, importDisposable)
+		}
+	}
+
+	override fun onDestroy()
+	{
+		super.onDestroy()
+		importDisposable.dispose()
 	}
 
 	override fun onPreferenceStartFragment(caller: PreferenceFragmentCompat, pref: Preference) = when(pref.fragment)

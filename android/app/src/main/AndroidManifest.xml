@@ -91,7 +91,16 @@
         </activity>
 
         <activity
-            android:name=".settings.SettingsActivity" />
+            android:name=".settings.SettingsActivity"
+            android:exported="true">
+            <!-- Fork: takes the settings stock Momiji exports (Settings, Export settings, share to
+                 Momiji Smooth), so the console registration comes over without registering again -->
+            <intent-filter android:label="@string/preferences_import_settings_title">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".regist.RegistActivity"
