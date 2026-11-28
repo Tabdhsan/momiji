@@ -228,6 +228,15 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getBoolean(reorderVideoKey, true)
 		set(value) { sharedPreferences.edit().putBoolean(reorderVideoKey, value).apply() }
 
+	val framePacingKey get() = resources.getString(R.string.preferences_frame_pacing_key)
+	/** 0 off, 1 auto, 2 smooth */
+	val framePacing
+		get() = sharedPreferences.getString(framePacingKey, "1")?.toIntOrNull()?.coerceIn(0, 2) ?: 1
+
+	val pacingDepthKey get() = resources.getString(R.string.preferences_pacing_depth_key)
+	val pacingDepth
+		get() = sharedPreferences.getString(pacingDepthKey, "3")?.toIntOrNull()?.coerceIn(2, 5) ?: 3
+
 	val codecKey get() = resources.getString(R.string.preferences_codec_key)
 	var codec
 		get() = sharedPreferences.getString(codecKey, codecDefault.value)?.let { value ->

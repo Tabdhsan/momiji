@@ -8,6 +8,8 @@
 #include <chiaki/log.h>
 #include <chiaki/thread.h>
 
+#include "frame-pacer.h"
+
 typedef struct AMediaCodec AMediaCodec;
 typedef struct ANativeWindow ANativeWindow;
 
@@ -48,6 +50,9 @@ typedef struct android_chiaki_video_decoder_t {
   uint64_t last_sample_us;
   uint32_t gap_max_stats_us;
   uint32_t gap_max_log_us;
+
+  // Presents the decoded frames, see frame-pacer.h
+  FramePacer pacer;
 } AndroidChiakiVideoDecoder;
 
 ChiakiErrorCode
@@ -55,6 +60,11 @@ android_chiaki_video_decoder_init(AndroidChiakiVideoDecoder *decoder,
                                   ChiakiLog *log, int32_t target_width,
                                   int32_t target_height, ChiakiCodec codec);
 void android_chiaki_video_decoder_fini(AndroidChiakiVideoDecoder *decoder);
+// Before the surface is set
+void android_chiaki_video_decoder_set_pacing(AndroidChiakiVideoDecoder *decoder,
+                                             FramePacingMode mode,
+                                             unsigned int smooth_depth,
+                                             unsigned int fps);
 void android_chiaki_video_decoder_set_surface(
     AndroidChiakiVideoDecoder *decoder, JNIEnv *env, jobject surface);
 bool android_chiaki_video_decoder_video_sample(uint8_t *buf, size_t buf_size,

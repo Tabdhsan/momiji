@@ -45,10 +45,22 @@ android_chiaki_video_decoder_init(AndroidChiakiVideoDecoder *decoder,
   decoder->last_sample_us = 0;
   decoder->gap_max_stats_us = 0;
   decoder->gap_max_log_us = 0;
+  frame_pacer_init(&decoder->pacer, log, FRAME_PACING_OFF, 3, 60);
   return chiaki_mutex_init(&decoder->codec_mutex, false);
 }
 
+void android_chiaki_video_decoder_set_pacing(AndroidChiakiVideoDecoder *decoder,
+                                             FramePacingMode mode,
+                                             unsigned int smooth_depth,
+                                             unsigned int fps) {
+  frame_pacer_fini(&decoder->pacer);
+  frame_pacer_init(&decoder->pacer, decoder->log, mode, smooth_depth, fps);
+}
+
 static void kill_decoder(AndroidChiakiVideoDecoder *decoder) {
+  // Gives the frames it holds back to the codec while it still runs; frames
+  // decoded from now on are released by the output thread itself
+  frame_pacer_stop(&decoder->pacer);
   chiaki_mutex_lock(&decoder->codec_mutex);
   decoder->shutdown_output = true;
   ssize_t codec_buf_index =
@@ -78,6 +90,7 @@ static void kill_decoder(AndroidChiakiVideoDecoder *decoder) {
 void android_chiaki_video_decoder_fini(AndroidChiakiVideoDecoder *decoder) {
   if (decoder->codec)
     kill_decoder(decoder);
+  frame_pacer_fini(&decoder->pacer);
   chiaki_mutex_fini(&decoder->codec_mutex);
 }
 
@@ -181,6 +194,8 @@ void android_chiaki_video_decoder_set_surface(
   if (r != AMEDIA_OK)
     goto error_surface;
 
+  frame_pacer_start(&decoder->pacer, decoder->codec, decoder->window);
+
   ChiakiErrorCode err = chiaki_thread_create(
       &decoder->output_thread, android_chiaki_video_decoder_output_thread_func,
       decoder);
@@ -192,6 +207,7 @@ void android_chiaki_video_decoder_set_surface(
   goto beach;
 
 error_codec:
+  frame_pacer_stop(&decoder->pacer);
   AMediaCodec_stop(decoder->codec);
   AMediaCodec_delete(decoder->codec);
   decoder->codec = NULL;
@@ -356,8 +372,11 @@ static void *android_chiaki_video_decoder_output_thread_func(void *user) {
     AMediaCodecBufferInfo info;
     ssize_t status = AMediaCodec_dequeueOutputBuffer(decoder->codec, &info, -1);
     if (status >= 0) {
-      AMediaCodec_releaseOutputBuffer(decoder->codec, (size_t)status,
-                                      info.size != 0);
+      // The pacer shows it now or on a later vsync
+      if (info.size == 0 ||
+          !frame_pacer_frame(&decoder->pacer, (size_t)status))
+        AMediaCodec_releaseOutputBuffer(decoder->codec, (size_t)status,
+                                        info.size != 0);
       if (info.size != 0) {
         __atomic_add_fetch(&decoder->frames_rendered, 1, __ATOMIC_RELAXED);
         track_latency(decoder, (uint64_t)info.presentationTimeUs);

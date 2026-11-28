@@ -168,6 +168,25 @@
             app:summary="@string/preferences_reorder_video_summary"
             app:defaultValue="true"
             app:icon="@drawable/ic_bitrate" />
+
+        <!-- Shows frames on vsync at the stream's cadence from a small buffer: smoother, a few ms later -->
+        <ListPreference
+            app:key="@string/preferences_frame_pacing_key"
+            app:title="@string/preferences_frame_pacing_title"
+            app:entries="@array/preferences_frame_pacing_entries"
+            app:entryValues="@array/preferences_frame_pacing_values"
+            app:defaultValue="1"
+            app:summary="%s"
+            app:icon="@drawable/ic_fps" />
+
+        <ListPreference
+            app:key="@string/preferences_pacing_depth_key"
+            app:title="@string/preferences_pacing_depth_title"
+            app:entries="@array/preferences_pacing_depth_entries"
+            app:entryValues="@array/preferences_pacing_depth_values"
+            app:defaultValue="3"
+            app:summary="%s"
+            app:icon="@drawable/ic_fps" />
     </PreferenceCategory>
 
     <PreferenceCategory

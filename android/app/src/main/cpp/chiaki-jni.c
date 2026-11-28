@@ -426,6 +426,8 @@ JNIEXPORT void JNICALL JNI_FCN(sessionCreate)(JNIEnv *env, jobject obj, jobject 
 	jbyteArray morning_array = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "morning", "[B"));
 	jboolean enable_dualsense = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "enableDualSense", "Z"));
 	jboolean reorder_video = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "reorderVideo", "Z"));
+	jint frame_pacing = E->GetIntField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "framePacing", "I"));
+	jint pacing_depth = E->GetIntField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "pacingDepth", "I"));
 	jobject connect_video_profile_obj = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "videoProfile", "L"BASE_PACKAGE"/ConnectVideoProfile;"));
 	jclass connect_video_profile_class = E->GetObjectClass(env, connect_video_profile_obj);
 
@@ -511,6 +513,10 @@ JNIEXPORT void JNICALL JNI_FCN(sessionCreate)(JNIEnv *env, jobject obj, jobject 
 		session = NULL;
 		goto beach;
 	}
+
+	android_chiaki_video_decoder_set_pacing(&session->video_decoder,
+			frame_pacing == FRAME_PACING_SMOOTH ? FRAME_PACING_SMOOTH : frame_pacing == FRAME_PACING_AUTO ? FRAME_PACING_AUTO : FRAME_PACING_OFF,
+			pacing_depth > 0 ? (unsigned int)pacing_depth : 3, connect_info.video_profile.max_fps);
 
 	err = android_chiaki_audio_decoder_init(&session->audio_decoder, log);
 	if(err != CHIAKI_ERR_SUCCESS)

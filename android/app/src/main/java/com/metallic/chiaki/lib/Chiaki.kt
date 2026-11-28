@@ -75,7 +75,11 @@ data class ConnectInfo(
 	/** Connects through PSN to the console with this id instead of to host, see [HolepunchDevice.uid] */
 	val psnConsoleUid: ByteArray? = null,
 	/** Holds out-of-order video packets for a few ms instead of discarding them (lib/src/videoreorder.c) */
-	val reorderVideo: Boolean = true
+	val reorderVideo: Boolean = true,
+	/** 0 off, 1 auto, 2 smooth, see cpp/frame-pacer.h */
+	val framePacing: Int = 0,
+	/** Frames that smooth pacing may keep waiting */
+	val pacingDepth: Int = 3
 ): Parcelable
 
 private class ChiakiNative
