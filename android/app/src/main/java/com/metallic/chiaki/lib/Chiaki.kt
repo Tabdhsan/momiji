@@ -73,7 +73,9 @@ data class ConnectInfo(
 	/** Makes the console send adaptive trigger effects and haptics for a DualSense */
 	val enableDualSense: Boolean = false,
 	/** Connects through PSN to the console with this id instead of to host, see [HolepunchDevice.uid] */
-	val psnConsoleUid: ByteArray? = null
+	val psnConsoleUid: ByteArray? = null,
+	/** Holds out-of-order video packets for a few ms instead of discarding them (lib/src/videoreorder.c) */
+	val reorderVideo: Boolean = true
 ): Parcelable
 
 private class ChiakiNative

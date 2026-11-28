@@ -28,6 +28,7 @@ set(HEADER_FILES
 		include/chiaki/congestioncontrol.h
 		include/chiaki/stoppipe.h
 		include/chiaki/reorderqueue.h
+		include/chiaki/videoreorder.h
 		include/chiaki/discoveryservice.h
 		include/chiaki/feedback.h
 		include/chiaki/feedbacksender.h
@@ -70,6 +71,7 @@ set(SOURCE_FILES
 		src/congestioncontrol.c
 		src/stoppipe.c
 		src/reorderqueue.c
+		src/videoreorder.c
 		src/discoveryservice.c
 		src/feedback.c
 		src/feedbacksender.c

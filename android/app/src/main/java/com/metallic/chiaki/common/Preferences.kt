@@ -223,6 +223,11 @@ class Preferences(context: Context)
 	private val bitrateAutoSubject by lazy { BehaviorSubject.createDefault(bitrateAuto) }
 	val bitrateAutoObservable: Observable<Int> get() = bitrateAutoSubject
 
+	val reorderVideoKey get() = resources.getString(R.string.preferences_reorder_video_key)
+	var reorderVideo
+		get() = sharedPreferences.getBoolean(reorderVideoKey, true)
+		set(value) { sharedPreferences.edit().putBoolean(reorderVideoKey, value).apply() }
+
 	val codecKey get() = resources.getString(R.string.preferences_codec_key)
 	var codec
 		get() = sharedPreferences.getString(codecKey, codecDefault.value)?.let { value ->

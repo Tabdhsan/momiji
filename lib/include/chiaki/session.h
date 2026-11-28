@@ -88,6 +88,7 @@ typedef struct chiaki_connect_info_t
 	chiaki_socket_t *rudp_sock;
 	uint8_t psn_account_id[CHIAKI_PSN_ACCOUNT_ID_SIZE];
 	double packet_loss_max;
+	bool video_reorder; // see videoreorder.h
 } ChiakiConnectInfo;
 
 
@@ -216,6 +217,7 @@ typedef struct chiaki_session_t
 		ChiakiDisableAudioVideo disable_audio_video;
 		bool enable_keyboard;
 		bool enable_dualsense;
+		bool video_reorder;
 		uint8_t psn_account_id[CHIAKI_PSN_ACCOUNT_ID_SIZE];
 	} connect_info;
 

@@ -161,6 +161,13 @@
             app:summary="@string/preferences_upscaling_summary"
             app:defaultValue="false"
             app:icon="@drawable/ic_super_resolution" />
+
+        <SwitchPreference
+            app:key="@string/preferences_reorder_video_key"
+            app:title="@string/preferences_reorder_video_title"
+            app:summary="@string/preferences_reorder_video_summary"
+            app:defaultValue="true"
+            app:icon="@drawable/ic_bitrate" />
     </PreferenceCategory>
 
     <PreferenceCategory

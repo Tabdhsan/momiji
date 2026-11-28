@@ -117,6 +117,7 @@ typedef struct chiaki_takion_connect_info_t
 	bool enable_dualsense;
 	uint8_t protocol_version;
 	bool close_socket; // close socket when finishing takion
+	bool video_reorder; // hold out-of-order video packets briefly instead of discarding them, see videoreorder.h
 } ChiakiTakionConnectInfo;
 
 
@@ -177,6 +178,11 @@ typedef struct chiaki_takion_t
 	ChiakiKeyState key_state;
 
 	bool enable_dualsense;
+
+	bool video_reorder_enabled;
+	struct chiaki_video_reorder_t *video_reorder; // only used by the Takion thread
+	uint64_t video_reorder_log_us;
+	uint64_t video_reorder_log_last[6];
 } ChiakiTakion;
 
 

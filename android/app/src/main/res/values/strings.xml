@@ -382,6 +382,9 @@
     <string name="preferences_home_screen_key" translatable="false">home_screen</string>
     <string name="preferences_button_haptic_enabled_key" translatable="false">button_haptic_enabled</string>
     <string name="preferences_log_verbose_key" translatable="false">log_verbose</string>
+    <string name="preferences_reorder_video_key" translatable="false">stream_reorder_video</string>
+    <string name="preferences_reorder_video_title" translatable="false">Reorder video packets</string>
+    <string name="preferences_reorder_video_summary" translatable="false">Wait up to 4 ms for a packet that arrives out of order instead of throwing it away, so fewer frames fail</string>
     <string name="preferences_import_settings_key" translatable="false">import_settings</string>
     <string name="preferences_export_settings_key" translatable="false">export_settings</string>
     <string name="preferences_swap_cross_moon_key" translatable="false">swap_cross_moon</string>

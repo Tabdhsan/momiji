@@ -17,7 +17,7 @@ class StreamViewModel(val application: Application, val connectInfo: ConnectInfo
 	val logManager = LogManager(application)
 
 	val input = StreamInput(application, preferences)
-	val session = StreamSession(connectInfo, logManager, preferences.logVerbose, input)
+	val session = StreamSession(connectInfo.copy(reorderVideo = preferences.reorderVideo), logManager, preferences.logVerbose, input)
 
 	private var controllerConnected = false
 	// Turned on explicitly while a controller is connected, only for this stream
