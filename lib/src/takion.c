@@ -179,6 +179,54 @@ static void takion_handle_packet_av(ChiakiTakion *takion, uint8_t base_type, uin
 static void takion_handle_packet_video_reorder(ChiakiTakion *takion, uint8_t *buf, size_t buf_size);
 static ChiakiErrorCode takion_read_extra_sock_messages(ChiakiTakion *takion);
 
+#if !defined(_WIN32) && !defined(__SWITCH__)
+#include <netinet/in.h>
+#endif
+
+// A bigger receive buffer than the advertised window, so a burst (a keyframe at 1080p is 100+ packets)
+// isn't dropped by the kernel before the Takion thread gets to it. The kernel caps it at rmem_max,
+// which unprivileged apps can't raise.
+#define TAKION_RCVBUF_WANTED (1024 * 1024)
+
+/**
+ * Best effort, failures only logged: a larger receive buffer, DSCP EF (46) on what we send, so
+ * Wi-Fi sends our acks, feedback and controller input in its voice queue (WMM), and a high socket priority.
+ */
+static void takion_tune_socket(ChiakiTakion *takion)
+{
+#if !defined(_WIN32) && !defined(__SWITCH__)
+	int rcvbuf_val = TAKION_RCVBUF_WANTED;
+	if(setsockopt(takion->sock, SOL_SOCKET, SO_RCVBUF, (const CHIAKI_SOCKET_BUF_TYPE)&rcvbuf_val, sizeof(rcvbuf_val)) < 0)
+		CHIAKI_LOGW(takion->log, "Takion failed to raise SO_RCVBUF: " CHIAKI_SOCKET_ERROR_FMT, CHIAKI_SOCKET_ERROR_VALUE);
+	socklen_t len = sizeof(rcvbuf_val);
+	if(getsockopt(takion->sock, SOL_SOCKET, SO_RCVBUF, (CHIAKI_SOCKET_BUF_TYPE)&rcvbuf_val, &len) == 0)
+		CHIAKI_LOGI(takion->log, "Takion receive buffer is %d bytes", rcvbuf_val);
+
+	struct sockaddr_storage addr;
+	socklen_t addr_len = sizeof(addr);
+	int family = AF_INET;
+	if(getsockname(takion->sock, (struct sockaddr *)&addr, &addr_len) == 0)
+		family = addr.ss_family;
+	const int tos = 46 << 2; // DSCP EF
+	int r;
+	if(family == AF_INET6)
+		r = setsockopt(takion->sock, IPPROTO_IPV6, IPV6_TCLASS, (const CHIAKI_SOCKET_BUF_TYPE)&tos, sizeof(tos));
+	else
+		r = setsockopt(takion->sock, IPPROTO_IP, IP_TOS, (const CHIAKI_SOCKET_BUF_TYPE)&tos, sizeof(tos));
+	if(r < 0)
+		CHIAKI_LOGW(takion->log, "Takion failed to set DSCP EF: " CHIAKI_SOCKET_ERROR_FMT, CHIAKI_SOCKET_ERROR_VALUE);
+	else
+		CHIAKI_LOGI(takion->log, "Takion set DSCP EF on its socket");
+#ifdef SO_PRIORITY
+	const int priority = 6; // the highest without CAP_NET_ADMIN
+	if(setsockopt(takion->sock, SOL_SOCKET, SO_PRIORITY, (const CHIAKI_SOCKET_BUF_TYPE)&priority, sizeof(priority)) < 0)
+		CHIAKI_LOGW(takion->log, "Takion failed to set SO_PRIORITY: " CHIAKI_SOCKET_ERROR_FMT, CHIAKI_SOCKET_ERROR_VALUE);
+#endif
+#else
+	(void)takion;
+#endif
+}
+
 CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, ChiakiTakionConnectInfo *info, chiaki_socket_t *sock)
 {
 	ChiakiErrorCode ret = CHIAKI_ERR_SUCCESS;
@@ -256,6 +304,7 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
 			ret = CHIAKI_ERR_NETWORK;
 			goto error_sock;
 		}
+		takion_tune_socket(takion);
 
 #if defined(__APPLE__)
 		SInt32 majorVersion;
@@ -344,6 +393,7 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
 			ret = CHIAKI_ERR_NETWORK;
 			goto error_sock;
 		}
+		takion_tune_socket(takion);
 		if(info->ip_dontfrag)
 		{
 #if defined(__APPLE__)
